@@ -364,3 +364,5 @@ plogis(coef(model_3a)[1])
 sessionInfo() # prints your R version, OS, and any differences in libraries. 
 # this is necessary because if someone runs our code in a few years, if there's any 
 # update to packages or base R, it'll flag any issues before the code is ran.
+
+# hello friends
