@@ -15,12 +15,22 @@
 
 # LOADING OF LIBRARIES AND DATA
 
+install.packages("here")
+
 library(dplyr)
 library(ggplot2)
 library(tidyr)
-library(lubridate)   
+library(lubridate) 
+library(here)
+
+df <- read.csv(here("data", "raw", "Crash_Locations_Last_Five_Years.csv"))
 
 
+# constants:
+local_tz
+seed
+n_sim <- 5000
+min_category_n <- 50
 
 
 
@@ -37,26 +47,24 @@ df <- read.csv("data/raw/Crash_Locations_Last_Five_Years.csv")
 
 # DATA CLEANING
 
-# Timestamps stored in UTC (ending in "+00" or "Z").
-# There is a 7-8 hour difference if so, so I am converting these to PST.
+# Timestamps end in "+00" but are in PST. No conversion needed.
 raw_dt <- df$CRASHDATETIME
-is_utc <- any(grepl("(\\+00(:?00)?|Z)$", raw_dt))
-is_utc
+local_tz <- "America/Los_Angeles"
 raw_clean <- gsub("T", " ", sub("(\\+00(:?00)?|Z)$", "", raw_dt)) 
 parsed <- parse_date_time(raw_clean,
   orders = c("Ymd HMS", "Ymd HM", "mdY HMS", "mdY IMS p", "mdY HM"),
   tz = "UTC", quiet = TRUE)
 
-crash_dt <- if (is_utc) with_tz(parsed, "America/Los_Angeles") else force_tz(parsed, "America/Los_Angeles")
-sum(is.na(crash_dt))   # number of timestamps that failed to parse
+crash_dt <- force_tz(parsed, local_tz)
+sum(is.na(crash_dt)) # this should output 0 if above code worked properly
+range(crash_dt) # range should start on 2021-01-01 00:05:00 PST. This means it's in PST.
+# if the range starts in 2020, then the times were incorrectly converted.
 
 
 
 
 
-
-
-
+ 
 
 
 
@@ -85,8 +93,8 @@ df3 <- df %>%
     across(c(WEATHER, LIGHTING, ROADWAYSURFACE), ~ na_if(trimws(.x), ""))
   ) %>%
   filter(!is.na(crash_dt), !is.na(KSI_binary))
-nrow(df3)
-
+message("Rows dropped by filter(): ", nrow(df) - nrow(df3))
+message("Rows dropped by drop_na(): ", nrow(df3) - nrow(model_df3))
 
 
 
@@ -264,7 +272,7 @@ table(df3$time_block, df3$LIGHTING)
 
 # STATISTICAL TESTS
 
-#Do crash COUNTS differ across hours / weekdays / months more than chance would allow?
+# Do crash COUNTS differ across hours / weekdays / months more than chance would allow?
 # using chi-square goodness of fit. Expected counts are proportional to how much time each category covers.
 # with around 24k crashes (high volume) almost any difference will be somewhat significant, so size of 
 # depth table differences are more important(crashes per day tables above)
@@ -278,7 +286,11 @@ chisq.test(month_summary$crashes, p = month_summary$days / sum(month_summary$day
 chisq.test(table(df3$time_block, df3$KSI_binary))
 chisq.test(table(df3$weekend, df3$KSI_binary))
 chisq.test(table(df3$month, df3$KSI_binary))
+
+set.seed(204) # setting random seed before each random step
 chisq.test(table(df3$WEATHER, df3$KSI_binary), simulate.p.value = TRUE, B = 5000)
+
+set.seed(204)
 chisq.test(table(df3$ROADWAYSURFACE, df3$KSI_binary), simulate.p.value = TRUE, B = 5000)
 
 
@@ -348,3 +360,7 @@ or_3a %>%
 
 # Baseline KSI probability (midday, weekday, spring, most common weather/surface, first year)
 plogis(coef(model_3a)[1])
+
+sessionInfo() # prints your R version, OS, and any differences in libraries. 
+# this is necessary because if someone runs our code in a few years, if there's any 
+# update to packages or base R, it'll flag any issues before the code is ran.
