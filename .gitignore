@@ -4,3 +4,11 @@ report_files/
 .Rhistory
 .RData
 .Ruserdata
+
+.Rapp.history
+.Rhistory
+.RData
+/report.html
+/report_files/
+/Project_Proposal_files/
+/Crash_Locations_Last_Five_Years.csv
