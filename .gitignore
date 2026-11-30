@@ -1,1 +1,6 @@
 .DS_Store
+report.html
+report_files/
+.Rhistory
+.RData
+.Ruserdata
