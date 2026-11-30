@@ -20,15 +20,19 @@ library(ggplot2)
 library(tidyr)
 library(lubridate)   
 
+
+
+
+
 # Loading in the dataset
-df <- read.csv("Crash_Locations_Last_Five_Years.csv")
+df <- read.csv("data/raw/Crash_Locations_Last_Five_Years.csv")
 
-# Ensuring these variables exist in the data
-part3_vars <- c("CRASHDATETIME", "WEATHER", "LIGHTING", "ROADWAYSURFACE", "KSIINJURIES")
-part3_vars[!part3_vars %in% names(df)]
+# # Ensuring these variables exist in the data
+# part3_vars <- c("CRASHDATETIME", "WEATHER", "LIGHTING", "ROADWAYSURFACE", "KSIINJURIES")
+# part3_vars[!part3_vars %in% names(df)]
 
-# Looking at the timestamps before parsing them
-head(df$CRASHDATETIME, 10)
+# # Looking at the timestamps before parsing them
+# head(df$CRASHDATETIME, 10)
 
 
 # DATA CLEANING
@@ -38,14 +42,23 @@ head(df$CRASHDATETIME, 10)
 raw_dt <- df$CRASHDATETIME
 is_utc <- any(grepl("(\\+00(:?00)?|Z)$", raw_dt))
 is_utc
-
-raw_clean <- gsub("T", " ", sub("(\\+00(:?00)?|Z)$", "", raw_dt))
+raw_clean <- gsub("T", " ", sub("(\\+00(:?00)?|Z)$", "", raw_dt)) 
 parsed <- parse_date_time(raw_clean,
   orders = c("Ymd HMS", "Ymd HM", "mdY HMS", "mdY IMS p", "mdY HM"),
   tz = "UTC", quiet = TRUE)
 
 crash_dt <- if (is_utc) with_tz(parsed, "America/Los_Angeles") else force_tz(parsed, "America/Los_Angeles")
 sum(is.na(crash_dt))   # number of timestamps that failed to parse
+
+
+
+
+
+
+
+
+
+
 
 df3 <- df %>%
   mutate(
@@ -73,6 +86,11 @@ df3 <- df %>%
   ) %>%
   filter(!is.na(crash_dt), !is.na(KSI_binary))
 nrow(df3)
+
+
+
+
+df3
 
 # CHECK: If the crash peak is around 10pm-1am, the timestamps were UTC and did not get converted.
 ggplot(df3, aes(x = hour)) +
@@ -292,11 +310,13 @@ model_3a <- glm(KSI_binary ~ time_block + weekend + season + WEATHER + ROADWAYSU
                 data = model_df3, family = binomial())
 nobs(model_3a)
 summary(model_3a)
+plot(model_3a)
 
 # Model B: adding lighting. does it explain anything beyond time of day?
 model_3b <- update(model_3a, . ~ . + LIGHTING)
 summary(model_3b)
 anova(model_3a, model_3b, test = "LRT")
+
 
 # One p-value per variable 
 # does time of day matter overall?

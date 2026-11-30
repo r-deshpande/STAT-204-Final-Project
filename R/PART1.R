@@ -10,8 +10,7 @@ library(tigris)
 library(tidyr)
 
 # Load data
-df<- read.csv("Crash_Locations_Last_Five_Years.csv")
-
+df <- read.csv("data/raw/Crash_Locations_Last_Five_Years.csv")
 
 
 
