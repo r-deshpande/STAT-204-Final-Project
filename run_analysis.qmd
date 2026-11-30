@@ -1,0 +1,8 @@
+---
+title: "reprodiucibility"
+format: html
+---
+
+this is where we will give step by step instructions on how to reproduce. they should just click preview and running the qmd will ensure the whole code is ran
+
+INCLUDE SESSIONINFO() AT THE END OF THIS QMD NOT AT THE END OF ANY INDIVIDUAL R SCRIPTS
