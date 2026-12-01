@@ -17,3 +17,4 @@ report_files/
 /run_analysis.html
 /run_analysis_files/
 /.quarto/
+.Rproj.user
