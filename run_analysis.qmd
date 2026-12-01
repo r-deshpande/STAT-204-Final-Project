@@ -1,8 +1,74 @@
 ---
-title: "reprodiucibility"
-format: html
+title: "STAT 204 Final Project: Reproducing the Analysis"
+author: "Alexander Bould, Rucha Deshpande"
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: show
+execute:
+  echo: true
+  warning: false
 ---
 
-this is where we will give step by step instructions on how to reproduce. they should just click preview and running the qmd will ensure the whole code is ran
+## How to reproduce
 
-INCLUDE SESSIONINFO() AT THE END OF THIS QMD NOT AT THE END OF ANY INDIVIDUAL R SCRIPTS
+This .qmd makes it possible to run our entire project just by compiling this document. There's no need to run any of the R scripts by hand.
+
+1. **Get the repo.** Clone it (or download the zip) from github and make sure `data/raw/Crash_Locations_Last_Five_Years.csv` is there.
+
+2. **Open the project in your R environment.** Open the repo folder as a project (or just cd into the project directory on terminal). renv should automatically start through the `.Rprofile` file, but if you don't have it installed, it will install `renv` on the first run. 
+
+3. **Click Preview in your R environment** (or run `quarto preview run_analysis.qmd` in your terminal from the repo root).
+   - The setup below runs `renv::restore()`, which installs the exact package versions recorded in `renv.lock`. The first run might take a few minutes, since there are some large installations. After that it's quick.
+   - The spatial analysis downloads the San Jose city boundary from the US Census with 
+   `tigris`, so internet is needed the first time!
+
+4. **That's it.** The rendered report (`run_analysis.html`) has every table, plot, model output, and the interactive map, with `sessionInfo()` at the very bottom so it's possible to compare setups.
+
+Requirements: R (4.3 or newer recommended), Quarto, and an internet connection for the first run.
+
+```{r}
+#| label: setup
+#| include: false
+
+# Checks for preexisting renv installation and installs if needed.
+if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
+if (file.exists("renv.lock")) renv::restore(prompt = FALSE)
+
+# Packages Quarto uses to knit the R chunks (listed here so renv records them)
+library(knitr)
+library(rmarkdown)
+
+knitr::opts_chunk$set(fig.width = 8, fig.height = 5)
+```
+
+## Data
+
+Everything uses one file: `data/raw/Crash_Locations_Last_Five_Years.csv`, the City of San Jose's "Crash Locations Last Five Years" dataset. Both scripts read it with a path relative to the repo root, so render this file from the main project directory. If the file is missing, the scripts stop with "Data file not found."
+
+## Spatial analysis: where crashes happen
+
+Source: `R/Spatial_Analysis01.R`. This script covers missing-data checks, the grid over San Jose, the highest-crash and highest-KSI grid cells, the logistic regressions on collision type, lighting, and traffic control, and the interactive map.
+
+```{r}
+#| label: spatial-analysis
+#| file: "R/Spatial_Analysis01.R"
+```
+
+## Time analysis: when crashes happen
+
+Source: `R/Time_Analysis01.R`. This covers crash frequency by time of day, weekday vs. weekend, season, and year, plus the Poisson models of crash counts.
+
+
+```{r}
+#| label: time-analysis
+#| file: "R/Time_Analysis01.R"
+```
+
+## Session info
+
+```{r}
+#| label: session-info
+sessionInfo()
+```
