@@ -26,7 +26,7 @@ This .qmd makes it possible to run our entire project just by compiling this doc
 
 4. **That's it.** The rendered report (`run_analysis.html`) has every table, plot, model output, and the interactive map, with `sessionInfo()` at the very bottom so it's possible to compare setups.
 
-Requirements: R (4.3 or newer recommended), Quarto, and an internet connection for the first run.
+Requirements: R (4.5 or newer recommended), Quarto (1.6 or newer recommended), and an internet connection for the first run.
 
 ```{r}
 #| label: setup
