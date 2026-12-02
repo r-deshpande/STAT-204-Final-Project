@@ -39,5 +39,10 @@ The first render will install the packages from `renv.lock` which may take a few
 - Internet connection on the first run
 - Every other installation will be taken care of `run_analysis.qmd`
 
-## Output
+## Expected Output
 `run_analysis.html`: all tables, plots, model results, the interactive map, and `sessionInfo()`.
+
+## AI Statement
+We used AI (ChatGPT) to assist us with making our repository reproducible. We also used it to add tests within our scripts to aid with our reproducibility checklist. 
+
+We also used AI to resolve .git issues.
