@@ -18,7 +18,7 @@ execute:
 #| include: false
 
 # Checks for preexisting renv installation and installs if needed.
-if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
+if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos = "https://cloud.r-project.org")
 if (file.exists("renv.lock")) renv::restore(prompt = FALSE)
 
 # Packages Quarto uses to knit the R chunks (listed here so renv records them)
