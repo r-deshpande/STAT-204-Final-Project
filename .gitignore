@@ -1,20 +1,11 @@
 .DS_Store
-report.html
-report_files/
 .Rhistory
+.Rapp.history
 .RData
 .Ruserdata
+.Rproj.user/
 
-.Rapp.history
-.Rhistory
-.RData
-/report.html
-/report_files/
-/Project_Proposal_files/
-/Crash_Locations_Last_Five_Years.csv
-
-# Quarto output for run_analysis.qmd
 /run_analysis.html
 /run_analysis_files/
 /.quarto/
-.Rproj.user
+/Crash_Locations_Last_Five_Years.csv
