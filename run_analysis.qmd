@@ -1,59 +1,39 @@
 ---
-title: "STAT 204 Final Project: Reproducing the Analysis"
+title: "STAT 204 Final Project"
 author: "Alexander Bould, Rucha Deshpande"
 format:
   html:
     toc: true
     embed-resources: true
-    code-fold: show
 execute:
-  echo: true
   warning: false
 ---
-
-## How to reproduce
 
 ```{r}
 #| label: setup
 #| include: false
 
-# Checks for preexisting renv installation and installs if needed.
-if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos = "https://cloud.r-project.org")
-if (file.exists("renv.lock")) renv::restore(prompt = FALSE)
-
-# Packages Quarto uses to knit the R chunks (listed here so renv records them)
 library(knitr)
 library(rmarkdown)
-
 knitr::opts_chunk$set(fig.width = 8, fig.height = 5)
 ```
 
-## Data
+Both analyses use `data/raw/Crash_Locations_Last_Five_Years.csv`.
 
-Everything uses one file: `data/raw/Crash_Locations_Last_Five_Years.csv`, the City of San Jose's "Crash Locations Last Five Years" dataset. Both scripts read it with a path relative to the repo root, so render this file from the main project directory. If the file is missing, the scripts stop with "Data file not found."
-
-## Spatial analysis: where crashes happen
-
-Source: `R/Spatial_Analysis01.R`. This script covers missing-data checks, the grid over San Jose, the highest-crash and highest-KSI grid cells, the logistic regressions on collision type, lighting, and traffic control, and the interactive map.
+## Spatial analysis
 
 ```{r}
-#| label: spatial-analysis
 #| file: "R/Spatial_Analysis01.R"
 ```
 
-## Time analysis: when crashes happen
-
-Source: `R/Time_Analysis01.R`. This covers crash frequency by time of day, weekday vs. weekend, season, and year, plus the Poisson models of crash counts.
-
+## Time analysis
 
 ```{r}
-#| label: time-analysis
 #| file: "R/Time_Analysis01.R"
 ```
 
-## Session info
+## Session information
 
 ```{r}
-#| label: session-info
 sessionInfo()
 ```
