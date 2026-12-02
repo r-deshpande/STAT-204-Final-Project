@@ -18,11 +18,6 @@ execute:
 #| include: false
 
 # Checks for preexisting renv installation and installs if needed.
-renv::init(bare = TRUE)  # creates .Rprofile and renv/
-renv::hydrate()  # copies your installed packages into the project
-renv::install("yaml")  # lets renv read the .qmd file
-renv::snapshot(type = "implicit") # writes renv.lock
-
 if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
 if (file.exists("renv.lock")) renv::restore(prompt = FALSE)
 
