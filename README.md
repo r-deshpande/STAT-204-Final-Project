@@ -1,48 +1,27 @@
-# STAT-204-Final-Project
-STAT 204 Final Project Repository -- Alexander Bould, Rucha Deshpande
+# STAT 204 Final Project
 
 ## Overview
-We look at five years of San Jose traffic crash data to answer the following:
-1. Where are crashes and severe crashes concentrated, and how do collision type, lighting, and traffic control relate to severity?
-2. When do crashes happen: does crash frequency vary by time of day, weekday vs. weekend, season, and year?
 
-## Data
-- **Source:** City of San Jose Open Data Portal, "Crash Locations Last Five Years" ([https://data.sanjoseca.gov/dataset/crash-locations-last-five-years])
-- **Initial Download:** [11/2026]
-- **Location in repo:** `data/raw/Crash_Locations_Last_Five_Years.csv`
+We analyze reported traffic crashes using the City of San José’s *Crash Locations Last Five Years* dataset. The copy used in this project is included in the repository at `data/raw/Crash_Locations_Last_Five_Years.csv`. We classify a crash as severe if at least one person was killed or seriously injured (`KSIINJURIES >= 1`). [City of San José dataset](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)
 
-Please note: The raw data is never edited. All cleaning happens in the R scripts.
+## Research questions
 
-## Repository Structure
+- Where are crashes most concentrated, and where are severe crashes most concentrated?
+- Does the crash rate differ between weekdays and weekends or across months, years, and seasons?
 
-```
-STAT-204-Final-Project/
-├── run_analysis.qmd           # runs the full analysis (start here)
-├── R/
-│   ├── Spatial_Analysis01.R   # where crashes happen (grid, hotspots, logistic regression, map)
-│   └── Time_Analysis01.R      # when crashes happen (time/day/season, Poisson models)
-├── data/
-│   └── raw/                   # original crash data (csv)
-├── renv.lock                  # exact package versions
-└── README.md
-```
+We map crash counts on a grid, use logistic regression to study crash severity, and use Poisson regression to model crash counts over time.
 
-## Reproduce the Report
-1. Clone this repository.
-2. Open in your R environment of choice.
-3. Run `quarto render report.qmd` from the repository root or follow the instructions in `run_analysis.qmd` for more details.
+## Steps to reproduce
 
-The first render will install the packages from `renv.lock` which may take a few minutes and will download the San Jose boundary from the US Census via `tigris`. An internet connection is required the first time the code is run.
+1. Clone this repository and open the project folder in Positron.
+2. In the R console, run `renv::restore()` to install the package versions recorded in `renv.lock`.
+3. From the project folder, run `quarto render run_analysis.qmd` in the terminal, or open `run_analysis.qmd` in Positron and click **Preview**.
 
-## System Requirements
-- R (version [4.5.0]) and Quarto ([1.6.43])
-- Internet connection on the first run
-- Every other installation will be taken care of `run_analysis.qmd`
+## Team members
 
-## Expected Output
-`run_analysis.html`: all tables, plots, model results, the interactive map, and `sessionInfo()`.
+- Alexander Bould
+- Rucha Deshpande
 
-## AI Statement
-We used AI (ChatGPT) to assist us with making our repository reproducible. We also used it to add tests within our scripts to aid with our reproducibility checklist. 
+## AI statement
 
-We also used AI to resolve .git issues.
+We used ChatGPT to help make the repository reproducible, add checks to the analysis scripts, and resolve Git issues.
