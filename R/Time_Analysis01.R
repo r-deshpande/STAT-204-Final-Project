@@ -27,8 +27,8 @@ dim(df)
 
 # Descriptive, and temporal analysis of crash frequency
 # objective: Investigate whether recorded crash frequency varies across time of day, weekday/weekends, season, and time of year
-# First we construct the variables needed for EDA
 
+# First we construct the variables needed for EDA
 # add in the columns needed to group categories in future
 df3 <- df %>%
   mutate(
@@ -41,7 +41,7 @@ df3 <- df %>%
       MONTHNAME %in% month.name[3:5] ~ "Spring",
       MONTHNAME %in% month.name[6:8] ~ "Summer",
       MONTHNAME %in% month.name[9:11] ~ "Fall"))
-# Note, overnight crashes span from midnight to a minute before 6 am, morning is from 6am to a minute before 10, 
+# (Notes) overnight crashes span from midnight to a minute before 6 am, morning is from 6am to a minute before 10, 
 # midday is from 10 am to a minute before 3pm, evening is from 3pm to a minute before 7pm, and evening is from 7pm to a minute before midnight
 # we shave off a minute at each interval to avoid overlap of future grouping
 # Also note, that we are using the local time in San Jose not the UTC which adds 8 hours
@@ -176,9 +176,9 @@ ggplot(data = season_sum, aes(x = season, y = crashes)) + geom_col(fill = "steel
 # Season crash counts display some varition, with summer having some relatively high totals
 
 
-# Create a Crash frequency table that contains the following
+# Create a Crash frequency table
 # The original dataset contains an observation per crash. 
-# To best attempt at modeling the frequency using our desired regression method, we will aggregate the observations 
+# To best attempt at modeling the frequency using our desired regression method, we will group the observations 
 # into counts for each date and their subsequent time blockks
 # each row in freq_df represents a date/timeblock combo
 # with the response variable being the number of recorded crashes
@@ -218,19 +218,20 @@ freq_df <- freq_df %>%
       time_block == "Midday" ~ 5,
       time_block == "Evening" ~ 4,
       time_block == "Night" ~ 5))
- # Record the duration of each time block, these durations will be included as an offset in the regressions allowing 
-  # comparisons of expected crash rates per hour rather than raw counts across blocks that are not uniform in length
+# Record the duration of each time block, these durations will be included as an offset in the regressions allowing 
+# comparisons of expected crash rates per hour rather than raw counts across blocks that are not uniform in length
 
 # make sure the sum of hours across all the time blocks for all recorded days = 24 hours
 daily_hours <- freq_df %>%
   group_by(Date) %>%
   summarise(total_hours = sum(hours))
-# Test
+
+# Verify the above check
 stopifnot(all(daily_hours$total_hours == 24))
 
 # Set reference categories
 freq_df <- freq_df %>% mutate(
-    time_block = relevel(factor(time_block), ref = ref_time_block), # need make the reference groups objects so we can reproduce them
+    time_block = relevel(factor(time_block), ref = ref_time_block),
     weekend = relevel(factor(weekend), ref = ref_weekend),
     season = relevel(factor(season), ref = ref_season),
   YEAR = relevel(factor(YEAR), ref = ref_year))
@@ -244,12 +245,10 @@ stopifnot(
   !anyNA(freq_df),
   all(freq_df$hours > 0)
 )
-# Examine the number of periods with zero crashes
-sum(freq_df$crashes == 0)
-
 
 # Create an explore holdout split
-# Do a random partition of the unique dates into two groups 80:20, sampling by date will make sure that all five time blocks from
+# Do a random partition of the unique dates into two groups 80:20, sampling 
+# by date will make sure that all five time blocks from
 # the same day remain in a dataset
 # Set seed for reproducibility
 set.seed(random_seed)
@@ -277,11 +276,11 @@ stopifnot(
 # Run the evaluations based on the original dataset
 # Time Block
 model_time_train_0 <- glm(crashes ~ time_block + offset(log(hours)), data = freq_df, family = poisson())
-# Add weekend 
+# Time block : Weekend
 model_time_weekend_0 <- update(model_time_train_0, . ~ . + weekend)
-# Add season
+# Time Block : season
 model_time_season_0 <- update(model_time_train_0, . ~ . + season)
-# Add year 
+# Time Block : Year
 model_time_year_0 <- update(model_time_train_0, . ~ . + YEAR)
 # Compare models
 AIC(model_time_train_0, model_time_weekend_0, model_time_season_0, model_time_year_0)
@@ -292,11 +291,11 @@ BIC(model_time_train_0, model_time_weekend_0, model_time_season_0, model_time_ye
 # Run the evaluations on the explore data
 # Time Block
 model_time_train <- glm(crashes ~ time_block + offset(log(hours)), data = explore, family = poisson())
-# Add weekend to the time model
+# Time block : Weekend
 model_time_weekend <- update(model_time_train, . ~ . + weekend)
-# Add season to the time model
+# Time Block : season
 model_time_season <- update(model_time_train, . ~ . + season)
-# Add year to the time model
+# Time Block : Year
 model_time_year <- update(model_time_train, . ~ . + YEAR)
 # Compare models
 AIC(model_time_train, model_time_weekend, model_time_season, model_time_year)
@@ -307,23 +306,19 @@ BIC(model_time_train, model_time_weekend, model_time_season, model_time_year)
 # Run the evaluations on the holdout
 # Time block
 model_time_train_2 <- glm(crashes ~ time_block + offset(log(hours)), data = holdout, family = poisson())
-
-# Add weekend to the time model
+# Time block : Weekend
 model_time_weekend_2 <- update(model_time_train_2, . ~ . + weekend)
-
-# Add season to the time model
+# Time Block : season
 model_time_season_2 <- update(model_time_train_2, . ~ . + season)
-
-# Add year to the time model
+# Time Block : Year
 model_time_year_2 <- update(model_time_train_2, . ~ . + YEAR)
-
-# Compare model selection criteria
+# Compare models
 AIC(model_time_train_2, model_time_weekend_2, model_time_season_2, model_time_year_2)
 BIC(model_time_train_2, model_time_weekend_2, model_time_season_2, model_time_year_2)
 # These final results still indicate that Weekend and YEAR are the most solid additions to the model
 
 
-# Final regression using the full dataset
+# Regression on full dataset
 model_full <- glm(crashes ~ time_block + weekend + YEAR + offset(log(hours)), data = freq_df, family = poisson())
 summary(model_full)
 
@@ -335,14 +330,10 @@ round(exp(coef(model_full)), 3)
 # both of the above findings are statistically significant at the 0.05 level
 # The significance for factors of year directly follow the earlier graph showing a trade off in updown at a consistent pace, worth noting
 
-# Evaluate each predictor's contribution
-drop1(model_full, test = "Chisq")
-
-
 # Diagnostic plots
 plot(model_full)
 
-#Out of sample predictability
+# Out of sample predictability
 # Fit the final regression specification on the explore dataset
 model_explore <- glm(crashes ~ time_block + weekend + YEAR + offset(log(hours)), data = explore,family = poisson())
 
@@ -353,10 +344,6 @@ holdout$predicted_crashes <- predict(model_explore, newdata = holdout, type = "r
 mean(holdout$predicted_crashes)
 mean(holdout$crashes)
 # Over prediction of a little under one percent, fairly solid predictive accurracy
-
-# Compare total predicted and observed crash counts
-sum(holdout$predicted_crashes)
-sum(holdout$crashes)
 
 # Record computational environment
 sessionInfo()
