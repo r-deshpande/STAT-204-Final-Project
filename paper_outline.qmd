@@ -1,0 +1,66 @@
+---
+title: "Final Report"
+format: html
+---
+
+## Outline
+
+# Introduction
+- Research Questions
+    - Where are crashes concentrated, and where are severe (KSI) crashes concentrated?
+    - In the highest-crash areas, which crash conditions (collision type, lighting, traffic control) are linked to higher odds of a KSI outcome?
+    - Does the hourly crash rate differ by time of day, weekday vs. weekend, season, and year?
+
+# Motivation
+
+# Dataset
+- Dataset: City of San Jose open data, Crash Locations Last Five Years. About 24,600 crash records from 2021 to 2025, one row per crash, about 65 columns. Key variables: LATITUDE/LONGITUDE, KSIINJURIES, COLLISIONTYPE, LIGHTING, INTTRAFFICCONTROLTYPE, HOUR, DAYOFWEEKNAME, MONTHNAME, YEAR, WEATHER.
+
++ Define severity
+
+
+## EDA
+- Summary statistics
+- Data quality 
+    - missing data + where it's located
+    - what data we dropped + why
+
+Figures
+- grid map of crash counts and ksi crashes
+- crashes per hr from raw data
+
+
+## Methods
+- Spatial grid over sj boundaries
+- logistic regression
+    - include equation
+    - reference levels
+    - assumptions (include dropped categories)
+    - predictability analysis
+    - 50/50 holdout** 
+
+- poisson regression
+    - equation
+    - how time blocks were created + why poisson 
+    - where the coefficients come from
+    - define exact time blocks
+    - AIC BIC output on explore and holdout
+        - used as more of a consistency check, not an independent test
+        - explain 80/20 holdout
+
+## Results
+- areas of crashes from leaflet map
+- severity model
+    - odds ratio table (pick whatever CI)
+
+
+- frequency model
+    - aic bic interpretation
+    - rate ratio table
+    - year effects (include the high-low pattern either here or in limitations, but put it somewhere)
+
+
+## IF SPACE: LIMITATIONS
+- choice to use a 15x15 square grid
+    - how analysis could improve if another shape or type of grouping was used
+- other limitations addressed in presentation
