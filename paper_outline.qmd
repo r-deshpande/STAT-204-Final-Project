@@ -1,66 +1,178 @@
 ---
 title: "Final Report"
-format: html
+format:
+  pdf:
+    documentclass: article
+    papersize: letter
+    fontsize: 12pt
+    geometry:
+      - margin=1in
+    linestretch: 1.0
 ---
+# Intro
 
-## Outline
+In depth analysis of urban and metropolitan environments is essential to make informed decisions regarding city schematics and traffic planning. The San Jose Department of Transportation curated a public dataset, "[Crash Locations Last Five Years](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)", outlining traffic accident data spanning from 1/1/2021 to 12/31/2025. This paper will outline a descriptive analysis of the dataset including  crash observations across a mix of variables. 
 
-# Introduction
-- Research Questions
-    - Where are crashes concentrated, and where are severe (KSI) crashes concentrated?
-    - In the highest-crash areas, which crash conditions (collision type, lighting, traffic control) are linked to higher odds of a KSI outcome?
-    - Does the hourly crash rate differ by time of day, weekday vs. weekend, season, and year?
+Our research spans two questions: where in San Jose are 'ordinary'
+and 'severe' crashes concentrated and do crash rates differ across various temporal variables? We define severe as crashes resulting in 1 or more severe or fatal injuries, through the variable KSIINJURED. We used this to define a new variable 'KSI_binary <- (KSIINJURED >=1)' to act as a response variable indicating that a severe accident is such that at least one severe or fatal injury was recorded in the corresponding police report. 
 
-# Motivation
-
-# Dataset
-- Dataset: City of San Jose open data, Crash Locations Last Five Years. About 24,600 crash records from 2021 to 2025, one row per crash, about 65 columns. Key variables: LATITUDE/LONGITUDE, KSIINJURIES, COLLISIONTYPE, LIGHTING, INTTRAFFICCONTROLTYPE, HOUR, DAYOFWEEKNAME, MONTHNAME, YEAR, WEATHER.
-
-+ Define severity
+The approach to our first question called for the use of variables LONGITUDE and LATITUDE as coordinates for spatial plotting. We used COLLISIONTYPE, LIGHTING, and INTTRAFFICCONTROLTYPE as predictors to model the response variable indicating the severity of a crash. COLLISIONTYPE indicates the class of contact in which the accident was characterized by, such as a sideswipe, broadside collision, rear end, etc. INTTRAFFICCONTROLTYPE indicates the type of traffic control present, such as a one way stop, four way stop, yield, etc.
+ 
+Lastly, we used variables CRASHDATETIME, HOUR, DAYOFWEEKNAME, MONTHNAME, and YEAR in our temporal analysis as predictors to model crash rates. CRASHDATETIME indicates the local date and time, and HOUR the integer hour of day in which the accident occurred. We used the previously defined KSIINJURED to further define 'KSI_binary <- (KSIINJURED >= 1)' to act as a binary response variable indicating that a severe accident is that of which at least one severe or fatal injury was recorded in the observations corresponding police report. 
 
 
-## EDA
-- Summary statistics
-- Data quality 
-    - missing data + where it's located
-    - what data we dropped + why
+# EDA
 
-Figures
-- grid map of crash counts and ksi crashes
-- crashes per hr from raw data
+This dataset containes 24,968 crashes recorded between January 1, 2021 and December 31, 2025 across 63 variables. Running dim.df() confirms these findings. We then checked the variables for missing observations, which returned DISTANCE, INTERSECTIONDIMID, DATEDIMID, NOTES, VEHICLEDRIVERINTOXICATED, AND VEHICLECOUNT as the 5 variables containing NAs. The amount of NAs in VEHICLEDRIVERINTOXICATED did not make sense to us, so we reached out to the curators of the dataset. They informed us that NA values should be interpreted as FALSE, and values noted as '1' should be interpreted as TRUE.
 
+For each of these variables, we split the data into two groups: crashes where the variable was observed and crashes where it was missing. We then compared the two groups on the mean number of killed or seriously injured (KSI) persons per crash and on the proportion of crashes with at least one KSI injury. For every variable except DISTANCE, the KSI proportion differed by less than one percentage point between the two groups. Missing DISTANCE was associated with a noticeably lower KSI rate, so we kept this data and tested the effect of missing it directly in the regression analysis.
 
-## Methods
-- Spatial grid over sj boundaries
-- logistic regression
-    - include equation
-    - reference levels
-    - assumptions (include dropped categories)
-    - predictability analysis
-    - 50/50 holdout** 
+Following this, we transformed the spatial data by first retrieving the 2024 Census Bureau boundary for San Jose's incorporated city limits. After filtering the boundary file to just San Jose, we overlaid a 15 x 15 square grid on the city limits and clipped it to the city's shape. Each cell is stored by a simple features (sf) object. We then converted our original data into spatial data that would be compatible with our current modeling of San Jose's geography. This resulted in two grid-based choropleth graphs displaying the count of crash observations in each grid cell by their respective density.
 
-- poisson regression
-    - equation
-    - how time blocks were created + why poisson 
-    - where the coefficients come from
-    - define exact time blocks
-    - AIC BIC output on explore and holdout
-        - used as more of a consistency check, not an independent test
-        - explain 80/20 holdout
+[INSERT GRAPHS!!]
 
-## Results
-- areas of crashes from leaflet map
-- severity model
-    - odds ratio table (pick whatever CI)
+The left panel here shows where  crashes are most concentrated and the right shows where specifically KSI crashes are most concentrated. To narrow the analysis, we flagged the cells that were at or above the 90th percentile of total crash counts and of KSI crash counts. This defines a high crash region and a high KSI region.
+
+[INSERT GRAPHS!!]
+
+We had to make the decision whether to choose which region to base the severity analysis on; the two regions shared 11 cells. Three cells are in the high-KSI region but not in the high-crash region, and those cells contained 108 KSI crashes (6.24% of all severe crashes). We chose to fit the severity model to crashes in just the high crash region. Our goal was to identify the characteristics linked to severity in the areas where crashes were most concentrated. The trade off is that the severe crashes in those high-KSI only cells were left out of the model, introducing a limitation to our analysis.
+
+For the temporal question, we first created three new variables for each crash: whether it happened on a weekday or weekend, which time block it fell in (Overnight, Morning, Midday, Evening, or Night), and the season. We then plotted crash frequency by hour, day of the week, month, year, and season to look for basic patterns in the timing. Since these plots showed a clear variation, we aggregated the crashes into a frequency table with one row for every combination of date and time block in the study period, recording the number of crashes in each. Combinations with no crashes were kept as 0. This table is vital to our analysis as this is the data used for the Poisson regression in the Methods section.
 
 
-- frequency model
-    - aic bic interpretation
-    - rate ratio table
-    - year effects (include the high-low pattern either here or in limitations, but put it somewhere)
+# Methods
+
+## Statistical Models
+
+### Spatial Aggregation
+To identify where crashes concentrate, we aggregated crash locations to the 15 x 15 grid. For each cell $g$, $N_g$ is the total crash count and $K_g$ is the KSI crash count. We defined the high-crash region and the high-KSI region as the cells in the upper 90th percentile of each distribution:
+
+$$
+\mathcal{H} = \{g : N_g \geq Q_{0.90}(N)\}, \qquad \mathcal{S} = \{g : K_g \geq Q_{0.90}(K)\}.
+$$ {#eq-regions}
+
+### Logistic regression for crash severity
+
+Let $Y_i = 1$ if crash $i$ was a KSI crash and 0 otherwise, with $Y_i \sim \text{Bernoulli}(p_i)$. We model $p_i$ with a logit link, $\text{logit}(p_i) = \log\{p_i / (1 - p_i)\}$:
+
+$$
+\text{logit}(p_i) = \beta_0 + \beta_C\,\text{CollisionType}_i + \beta_L\,\text{Lighting}_i + \beta_T\,\text{TrafficControl}_i
+$$ {#eq-logit}
+
+where each predictor is categorical, so every level except the reference gets its own coefficient.
+
+**Assumptions**
+
+- Independence: Each crash's outcome is independent of the others, given the predictors.
+
+- Linearity in the log-odds: Because all predictors are categorical, this holds automatically.
+
+- No complete separation: No category can perfectly predict the outcome. Yield Sign and Lighting = Unknown had no KSI crashes, so their coefficients couldn't be estimated, and we excluded them. We also excluded crashes with no recorded traffic control type.
+
+**Sensitivity analysis:** Crashes missing DISTANCE had a lower KSI rate. To see whether this affected our results, we refit the model with an added indicator for missing DISTANCE and compared the two models with a likelihood-ratio test.
+
+### Poisson regression for crash frequency
+
+$Y_{dt}$ is the number of crashes on date $d$ in time block $t$, with $Y_{dt} \sim \text{Poisson}(\mu_{dt})$. We modeled $\mu_{dt}$ with a log link:
+
+$$
+\log(\mu_{dt}) = \log(h_t) + \beta_0 + \beta_B\,\text{TimeBlock}_t + \beta_W\,\text{Weekday}_d + \beta_Y\,\text{Year}_d
+$$ {#eq-poisson}
+
+where $h_t$ is the length of time block $t$ in hours. Time block and year are categorical, so every level except the reference gets its own coefficient. The reference levels are Evening, Weekend, and 2021.
+
+The $\log(h_t)$ term is an offset, adjusting for the time blocks being different lengths, so the model estimates crashes per hour. Each exponentiated coefficient is a rate ratio; for example, how much higher or lower the hourly crash rate is in a given time block compared with Evening. We fit the model to all 9,130 date by time block combinations, including those with no crashes.
+
+**Assumptions.** The model assumes crash counts are independent and that their variance equals their mean. We check the second assumption by comparing the residual deviance to its degrees of freedom. 
+
+**Model selection.** We started with a model containing only time block, then compared three versions that each added one predictor: weekday, season, or year. We chose between them using AIC and BIC scores.
+
+### Validation
+
+**Poisson model.** We randomly split the 1,826 days into an explore set (80%) and a holdout set (20%). We split by day so that all five time blocks from the same day stay together. We repeated the AIC/BIC comparison on each set to check that the same predictors came out on top. We then fit the final model on the explore set, used it to predict crash counts for the holdout days, and compared the predicted and observed totals.
+
+**Logistic model.** We randomly split the crashes in the high-crash region in half and fit the model on each half to check that the coefficients pointed in the same direction. We then used the model from one half to predict the KSI rate in the other and compared it with the observed rate.
 
 
-## IF SPACE: LIMITATIONS
-- choice to use a 15x15 square grid
-    - how analysis could improve if another shape or type of grouping was used
-- other limitations addressed in presentation
+# Results
+
+## Crash Severity in High-Crash Areas
+
+### Logistic regression
+
+[ ADD GRAPHS !!! THEN INTERPRET !!! ]
+
+### Residuals
+
+[ADD GRAPH!!!!]
+
+The residual plot splits into two bands, which is expected when the outcome is yes or no. A few severe crashes have large residuals because the model thought they were unlikely to be severe. The Q-Q plot bends away at the top, but this doesn't matter for logistic regression. A few points have high leverage, meaning they have a bigger influence on the estimates.
+
+### Explore vs. holdout
+
+When we fit the model separately on each half of the data, the coefficients differed in size but pointed in the same direction. The top four significant predictors stayed significant in both halves. Daylight and 2-way stop became significant only in the holdout half, so we don't treat them as reliable, simply as indicators of stability.
+
+The model fit on the explore half predicted a 4.52% severe-crash rate in the holdout half, compared with an actual rate of 5.30%. The rate of model underpredictability is by about 14.7%, relative to the observed rate. The model is better at showing which conditions are linked to severe crashes than at predicting the outcome of individual observations.
+
+## Crash Frequency Over Time
+
+### Model selection
+
+We compared four models to find which predictor added the most to time block.
+
+| Model | df | AIC | BIC |
+|---|---|---|---|
+| Time block | 5 | 35,578.49 | 35,614.09 |
+| Time block + weekend | 6 | 35,548.28 | 35,591.00 |
+| Time block + season | 8 | 35,548.32 | 35,605.28 |
+| Time block + year | 9 | 35,436.50 | 35,500.57 |
+
+: AIC and BIC for each candidate model.
+
+Adding year improved the fit the most. Weekend and season gave nearly identical AIC values (35,548.28 vs. 35,548.32), but BIC clearly favored weekend because it adds one parameter instead of three. The explore and holdout sets showed the same pattern, so the final model includes time block, weekend, and year.
+
+Adding year improved the fit the most. Weekend and season tied on AIC, but BIC favored weekend because it adds fewer parameters. The explore and holdout sets showed the same pattern, so the final model includes time block, weekend, and year.
+
+### Final model
+
+| Term (vs. reference) | Rate ratio | 95% CI |
+|---|---|---|
+| Overnight (vs. Evening) | 0.347 | 0.332–0.362 |
+| Morning (vs. Evening) | 0.592 | 0.568–0.616 |
+| Midday (vs. Evening) | 0.747 | 0.721–0.774 |
+| Night (vs. Evening) | 0.742 | 0.716–0.769 |
+| Weekday (vs. Weekend) | 0.924 | 0.899–0.949 |
+| 2022 (vs. 2021) | 1.095 | 1.052–1.139 |
+| 2023 (vs. 2021) | 0.964 | 0.925–1.004 |
+| 2024 (vs. 2021) | 1.185 | 1.140–1.232 |
+| 2025 (vs. 2021) | 0.989 | 0.950–1.030 |
+
+: Hourly crash rate ratios from the final model.
+
+Evening has the highest hourly crash rate. Compared with Evening, the rate is about 65% lower Overnight, 41% lower in the Morning, and 25% lower at Midday and Night. Weekdays are about 7.6% lower than weekends. The year effects go up and down: 2022 and 2024 are higher than 2021, while 2023 and 2025 aren't significantly different.
+
+[ADD FIGURE!!!!]
+
+# Discussion and Conclusion
+
+After extensive descriptive analysis, we found that rashes in San Jose are concentrated in a small number of grid cells. Severe crashes mostly cluster in the same areas, but not completely, as the high-crash and high-KSI regions share 11 cells, while three cells stand out for severe crashes without being among the highest for total crashes. The places with the most crashes aren't always the places with the most dangerous ones.
+
+We also found that the crash rate changes over time. Time of day has the strongest effect: the hourly crash rate is highest in the Evening and about 65% lower Overnight. Weekdays have a slightly lower hourly rate than weekends (about 7.6%). Year also mattered, but the effect went up and down rather than following a trend. The final model predicted crash counts on held out days to within about 1%.
+
+## Practical Implications
+
+Our results suggest that safety efforts should focus on severity, not only on crash volume. If the city targeted only the areas with the most crashes, it would miss some of the places where people are most likely to be killed or seriously injured. This supports San Jose's approach of choosing its Priority Safety Corridors based on severe crash counts. On timing, the evening commute is when crashes are most frequent, so enforcement and traffic safety campaigns would reach the most crashes during those hours. 
+
+## Limitations and Assumptions
+
+- No traffic volume data: We don't know how many cars were on the road at a given time or place, so we can't tell whether an area or time period is more dangerous or just busier. Our hourly rates adjust for time block length but not for how much people were driving.
+- Grid cells instead of roads: We used square grid cells as our unit of analysis, but crashes happen along roads, not evenly across space. A cell can include parts of several streets, or a highway can be split across several cells. Road segments would be a more natural unit that accounts for unique geography.
+- Uneven group sizes: Some categories, such as certain lighting conditions and traffic controls, had very few severe crashes. Estimates for those groups are less stable, and two categories had to be removed entirely.
+- Modeling choices: We modeled hourly crash rates rather than raw counts, and fit the severity model only within the high-crash region. Other choices, such as a different grid size, cutoff, or model, could lead to different results.
+- Unusable variables: Some variables, such as NOTES and VEHICLEDRIVERINTOXICATED, couldn't be used because they were mostly missing or had no clear interpretation. We also didn't control for road or traffic conditions.
+- Missing data: We kept crashes with missing DISTANCE and tested whether this affected the results. It didn't change the model, but missing data in other variables could still introduce bias.
+- Single validation split: We validated each model with one random split. K-fold cross-validation would give a more reliable estimate of how well the models generalize.
+
+## Future Directions
+
+Future work could add traffic volume data so that crash rates reflect how much people actually drive. Analyzing crashes by road segment instead of grid cell would better match how crashes happen. K-fold cross-validation would give a stronger test of the models. Adding road conditions, weather, and holidays as predictors could help explain the remaining variation. Finally, showing the spatial results as percentages instead of raw counts would make areas of different sizes easier to compare.
