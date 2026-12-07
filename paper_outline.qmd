@@ -20,7 +20,6 @@ format:
           \setlength{\LTpre}{6pt}
           \setlength{\LTpost}{6pt}
         }
-bibliography: references.bib
 acm-metadata:
   acmart-options: "acmlarge,nonacm"
   final: true
@@ -35,7 +34,7 @@ editor:
 
 # Intro
 
-In depth analysis of urban and metropolitan environments is essential to make informed decisions regarding city schematics and traffic planning. The San Jose Department of Transportation curated a public dataset, "[Crash Locations Last Five Years](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)", outlining traffic accident data spanning from 1/1/2021 to 12/31/2025 containing The dataset contains `r fmt_count(dimensions[1])` reported crashes and `r fmt_count(dimensions[2])` variables. This paper will outline a descriptive analysis of the dataset including crash observations across a mix of variables. Our research spans two questions: where in San Jose are 'ordinary' and 'severe' crashes concentrated and do crash rates differ across various temporal variables? We define severe as crashes resulting in 1 or more severe or fatal injuries, through the variable KSIINJURED. We used this to define a new variable 'KSI_binary <- (KSIINJURED >=1)' to act as a response variable indicating that a severe accident is such that at least one severe or fatal injury was recorded in the corresponding police report. The approach to our first question called for the use of variables LONGITUDE and LATITUDE as coordinates for spatial plotting. We used COLLISIONTYPE, LIGHTING, and INTTRAFFICCONTROLTYPE as predictors to model the response variable indicating the severity of a crash. COLLISIONTYPE indicates the class of contact in which the accident was characterized by, such as a sideswipe, broadside collision, rear end, etc. INTTRAFFICCONTROLTYPE indicates the type of traffic control present, such as a one way stop, four way stop, yield, etc. Lastly, we used variables CRASHDATETIME, HOUR, DAYOFWEEKNAME, MONTHNAME, and YEAR in our temporal analysis as predictors to model crash rates. CRASHDATETIME indicates the local date and time, and HOUR the integer hour of day in which the accident occurred. 
+In depth analysis of urban and metropolitan environments is essential to make informed decisions regarding city schematics and traffic planning. The San Jose Department of Transportation curated a public dataset, "[Crash Locations Last Five Years](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)", outlining traffic accident data spanning from 1/1/2021 to 12/31/2025 and containing 24,648 reported crashes across 63 variables. This paper will outline a descriptive analysis of the dataset including crash observations across a mix of variables. Our research spans two questions: where in San Jose are 'ordinary' and 'severe' crashes concentrated and do crash rates differ across various temporal variables? We define severe as crashes resulting in 1 or more severe or fatal injuries, through the variable KSIINJURED. We used this to define a new variable 'KSI_binary <- (KSIINJURED >=1)' to act as a response variable indicating that a severe accident is such that at least one severe or fatal injury was recorded in the corresponding police report. The approach to our first question called for the use of variables LONGITUDE and LATITUDE as coordinates for spatial plotting. We used COLLISIONTYPE, LIGHTING, and INTTRAFFICCONTROLTYPE as predictors to model the response variable indicating the severity of a crash. COLLISIONTYPE indicates the class of contact in which the accident was characterized by, such as a sideswipe, broadside collision, rear end, etc. INTTRAFFICCONTROLTYPE indicates the type of traffic control present, such as a one way stop, four way stop, yield, etc. Lastly, we used variables CRASHDATETIME, HOUR, DAYOFWEEKNAME, MONTHNAME, and YEAR in our temporal analysis as predictors to model crash rates. CRASHDATETIME indicates the local date and time, and HOUR the integer hour of day in which the accident occurred. 
 
 
 # EDA Question 1
@@ -197,7 +196,9 @@ Diagnostic plots for the final Poisson model of reported crash counts.
 \clearpage
 ```
 
-# References {.unnumbered}
+\`\`\`{=latex}
+\section*{References}
+\`\`\`
 
 Cheng, J., Schloerke, B., Karambelkar, B., Xie, Y., & Aden-Buie, G. (n.d.). *Add markers to leaflet*. Leaflet for R. <https://rstudio.github.io/leaflet/articles/markers.html>
 
