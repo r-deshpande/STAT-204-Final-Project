@@ -1,5 +1,13 @@
 ---
 title: "Traffic Crash Severity and Frequency in San José"
+author:
+  - name: Alexander Bould, Rucha Deshpande
+    affiliations:
+      - ref: ucsc-statistics
+affiliations:
+  - id: ucsc-statistics
+    name: "Department of Statistics, Baskin Engineering, University of California, Santa Cruz"
+    country: "United States"
 format:
   acm-pdf:
     keep-tex: true
@@ -9,7 +17,14 @@ format:
         \usepackage{float}
         \usepackage{needspace}
         \usepackage{placeins}
+        \usepackage{etoolbox}
         \authorsaddresses{}
+
+        \makeatletter
+        \patchcmd{\@mktitle@i}{\par\bigskip}{\par}{}{}
+        \patchcmd{\@mkauthors@i}{\par\medskip}{\par\smallskip}{}{}
+        \makeatother
+
         \AtBeginDocument{
           \raggedbottom
           \setlength{\parskip}{8pt}
@@ -32,14 +47,29 @@ editor:
 
 
 
+```{r}
+#| label: dataset-dimensions
+#| include: false
+
+crash_dimensions <- dim(read.csv("data/raw/Crash_Locations_Last_Five_Years.csv"))
+```
+
 # Intro
 
-In depth analysis of urban and metropolitan environments is essential to make informed decisions regarding city schematics and traffic planning. The San Jose Department of Transportation curated a public dataset, "[Crash Locations Last Five Years](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)", outlining traffic accident data spanning from 1/1/2021 to 12/31/2025 and containing 24,648 reported crashes across 63 variables. This paper will outline a descriptive analysis of the dataset including crash observations across a mix of variables. Our research spans two questions: where in San Jose are 'ordinary' and 'severe' crashes concentrated and do crash rates differ across various temporal variables? We define severe as crashes resulting in 1 or more severe or fatal injuries, through the variable KSIINJURED. We used this to define a new variable 'KSI_binary <- (KSIINJURED >=1)' to act as a response variable indicating that a severe accident is such that at least one severe or fatal injury was recorded in the corresponding police report. The approach to our first question called for the use of variables LONGITUDE and LATITUDE as coordinates for spatial plotting. We used COLLISIONTYPE, LIGHTING, and INTTRAFFICCONTROLTYPE as predictors to model the response variable indicating the severity of a crash. COLLISIONTYPE indicates the class of contact in which the accident was characterized by, such as a sideswipe, broadside collision, rear end, etc. INTTRAFFICCONTROLTYPE indicates the type of traffic control present, such as a one way stop, four way stop, yield, etc. Lastly, we used variables CRASHDATETIME, HOUR, DAYOFWEEKNAME, MONTHNAME, and YEAR in our temporal analysis as predictors to model crash rates. CRASHDATETIME indicates the local date and time, and HOUR the integer hour of day in which the accident occurred. 
+In depth analysis of urban and metropolitan environments is essential to make informed decisions regarding city schematics and traffic planning. The San Jose Department of Transportation curated a public dataset, "[Crash Locations Last Five Years](https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/553)", outlining traffic accident data spanning from 1/1/2021 to 12/31/2025 containing The dataset contains `r format(crash_dimensions[1], big.mark = ",")` reported crashes and `r crash_dimensions[2]` variables. This paper will outline a descriptive analysis of the dataset including crash observations across a mix of variables. Our research spans two questions: where in San Jose are 'ordinary' and 'severe' crashes concentrated and do crash rates differ across various temporal variables? We define severe as crashes resulting in 1 or more severe or fatal injuries, through the variable KSIINJURED. We used this to define a new variable 'KSI_binary <- (KSIINJURED >=1)' to act as a response variable indicating that a severe accident is such that at least one severe or fatal injury was recorded in the corresponding police report. The approach to our first question called for the use of variables LONGITUDE and LATITUDE as coordinates for spatial plotting. We used COLLISIONTYPE, LIGHTING, and INTTRAFFICCONTROLTYPE as predictors to model the response variable indicating the severity of a crash. COLLISIONTYPE indicates the class of contact in which the accident was characterized by, such as a sideswipe, broadside collision, rear end, etc. INTTRAFFICCONTROLTYPE indicates the type of traffic control present, such as a one way stop, four way stop, yield, etc. Lastly, we used variables CRASHDATETIME, HOUR, DAYOFWEEKNAME, MONTHNAME, and YEAR in our temporal analysis as predictors to model crash rates. CRASHDATETIME indicates the local date and time, and HOUR the integer hour of day in which the accident occurred. 
 
+
+```{r}
+#| label: reproduce-analysis
+#| include: false
+
+source("R/Spatial_Analysis01.R", local = knitr::knit_global())
+source("R/Time_Analysis01.R", local = knitr::knit_global())
+```
 
 # EDA Question 1
 
-The five sole variables containing NAs were DISTANCE, INTERSECTIONDIMID, DATEDIMID, NOTES, VEHICLEDRIVERINTOXICATED, AND VEHICLECOUNT. For each of these variables, we split the data into two groups: where the variable was observed, and not observed. Across these two groups we compared the mean number of people killed or seriously injured, and percentage of crashes by the same metric. For every variable except DISTANCE, the mean percentage differed by less 0.5 percentage points. We chose to not remove any observations, but kept DISTANCE in mind for our later regression analysis. Following this, we transformed the spatial data by first retrieving the 2024 Census Bureau boundary for San Jose's incorporated city limits. We overlaid a 15 x 15 square grid on the city limits and clipped it to the city's shape. We then converted our original data into spatial data that would be compatible with our current modeling of San Jose's geography, and created the grid-based choropleth graphs below. The left panel in figure (1) displays crash count and the right panel displays KSI count per square. To narrow the analysis, we flagged the cells that were at or above the 90th percentile of total crash counts and of KSI crash counts. We had to make the decision whether to choose which region to base the severity analysis on; the two regions shared 11 cells. Three cells are in the high-KSI region but not in the high-crash region, and those cells contained 108 KSI crashes (6.24% of all severe crashes). We chose to fit the severity model to crashes in just the high crash region. Our goal was to identify the characteristics linked to severity in the areas where crashes were most concentrated. The trade off is that the severe crashes in those high-KSI only cells were left out of the model, introducing a limitation to our analysis.
+The five sole variables containing NAs were DISTANCE, INTERSECTIONDIMID, DATEDIMID, NOTES, VEHICLEDRIVERINTOXICATED, AND VEHICLECOUNT. For each of these variables, we split the data into two groups: where the variable was observed, and not observed. Across these two groups we compared the mean number of people killed or seriously injured, and percentage of crashes by the same metric. For every variable except DISTANCE, the mean percentage differed by less 0.5 percentage points. We chose to not remove any observations, but kept DISTANCE in mind for our later regression analysis. Following this, we transformed the spatial data by first retrieving the 2024 Census Bureau boundary for San Jose's incorporated city limits. We overlaid a `r grid_size` × `r grid_size` square grid on the city limits and clipped it to the city's shape. We then converted our original data into spatial data that would be compatible with our current modeling of San Jose's geography, and created the grid-based choropleth graphs below. The left panel in figure (1) displays crash count and the right panel displays KSI count per square. To narrow the analysis, We flagged cells at or above the `r 100 * crash_percentile`th percentile of total crash counts and, separately, of KSI crash counts. We had to make the decision whether to choose which region to base the severity analysis on; the two regions shared 11 cells. Three cells are in the high-KSI region but not in the high-crash region. We chose to fit the severity model to crashes in just the high crash region. Our goal was to identify the characteristics linked to severity in the areas where crashes were most concentrated. The trade off is that the severe crashes in those high-KSI only cells were left out of the model, introducing a limitation to our analysis.
 
 # Eda Question 2
  Regarding our intial exploration for our second inquiry, we began by constructing additional variables within the original data set to classify each observation whether it occurred on a weekend or weekday, within these local time blocks: overnight (00:00–05:59), morning (06:00–09:59), midday (10:00–14:59), evening (15:00–18:59), and night (19:00–23:59), the season it occurred. Once determining reasonable evidence of patterns, we used our newly constructed variables to create a frequency table that would display the number of crashes in each possible cartiesian product of timeblocks and dates available in which the data spans from. This set the stage for our application of the statistical methods employed in the latter. 
@@ -85,12 +115,12 @@ $$
 $$ {#eq-poisson}
 
 # Results Question 1
-The Intial logistic regression, fitted on 11,551 observations, yeilded eight statistically significant coefficients at the 5% significance level. In Table (1), the six most interpreble outputs selected for analysis. Collision type demonstrated strong associations with crash severity. With respect to broadside collisions, vehicle/pedestrian and vehicle/bicycle collisions exhibited noticably greater offs of a severe outcome. As opposed to sideswipe and rear-end collisions displaying reasonably lower odds. Daylight, two-way stops, and absence of traffic control also showed significantly lower odds of a severe crash relative to their separate reference categories. Expanding upon the intial output, incorporating DISTANCE_missing into the second regression, we observed minimal changes in the original coefficient estimates and their statistical significiance. The additional predictor was statistically insigificant ($p=0.543$) while the AIC increased marginally to 3904.5, providing little justification for its inclusion. Though, to assess the stabilitity of the findings from the output in Equation (1), we fitted the original model to our explore and ($n = 5776$) and holdout ($n = 5775$) datasets. Rear-end, sideswipe, vehicle/bicycle, and vehicle/pedestrian collisions maintained respective (positive, negative) effects and statistical significance across both sets. Conversely daylight and several traffic control categories demonstrated less consistent significance. Applying the explore model to the holdout observations yeiled a predicted severe crash rate of 4.52%, compared to the observed rate 5.30%. This can be interpreted as an underpresetnation of 0.78 percentage points, or approximately 14.7% relative to the observed. Overall, the model displayed a greater stability in identifying collision types associated with severity as opposed to estimating the presence of severe crashes. Model fit and influential observations were assessed through the diagnostic plots above produced by plot(model_1) as shown in Figure (1). The residuals-versus-fitted plot exhibits distinct bands, consistent with the binary makeup of the response variable. Large positive residuals indicate observations for which the model assigned low probabilities of severe outcomes that nonetheless did occur. Although the Q-Q plot shows extreme departure from the reference line, logistic regression does not assume normality amongst residuals. Similarly, patterns observed in the scale location plot are adjacent with the binary response variable. Variation in the magnitude of residuals is not a complete indication of model violation, as logistic regression is not presuming constant response variance. Lastly, the residuals versus leverage plot identifies observations with high leverage, though none appear to exceed the displayed cook's distance threshold of 0.5. Overall, the diagnostics highlight limations in the models ability to predict severe crashes but does not provide substantial evidence of extroardinarily influential observations. 
+The Intial logistic regression, fitted on `r format(nobs(model_1), big.mark = ",")` observations, yeilded eight statistically significant coefficients at the 5% significance level. In Table (1), the six most interpreble outputs are provided for analysis. Collision type demonstrated strong associations with crash severity. With respect to broadside collisions, vehicle/pedestrian and vehicle/bicycle collisions exhibited noticably greater offs of a severe outcome. As opposed to sideswipe and rear-end collisions displaying reasonably lower odds. Daylight, two-way stops, and absence of traffic control also showed significantly lower odds of a severe crash relative to their separate reference categories. Expanding upon the intial output, incorporating DISTANCE_missing into the second regression, we observed minimal changes in the original coefficient estimates and their statistical significiance. The additional predictor was statistically insigificant ($p=0.543$) while the AIC increased marginally to 3904.5, providing little justification for its inclusion. Though, to assess the stabilitity of the findings from the output in Equation (1), we fitted the original model separately to the explore set ($n =$ `r format(sum(model_df$half == "explore"), big.mark = ",")`) and the holdout set ($n =$ `r format(sum(model_df$half == "hold out"), big.mark = ",")`). Rear-end, sideswipe, vehicle/bicycle, and vehicle/pedestrian collisions maintained respective (positive, negative) effects and statistical significance across both sets. Conversely daylight and several traffic control categories demonstrated less consistent significance. Applying the explore model to the holdout observations yeiled a predicted severe crash rate of 4.52%, compared to the observed rate 5.30%. This can be interpreted as an underepresetnation of 0.78 percentage points, or approximately 14.7% relative to the observed. Overall, the model displayed a greater stability in identifying collision types associated with severity as opposed to estimating the presence of severe crashes. Model fit and influential observations were assessed through the diagnostic plots as shown in @fig-logistic-diagnostics. The residuals-versus-fitted plot exhibits distinct bands, consistent with the binary makeup of the response variable. Large positive residuals indicate observations for which the model assigned low probabilities of severe outcomes that nonetheless did occur. Although the Q-Q plot shows extreme departure from the reference line, logistic regression does not assume normality amongst residuals. Similarly, patterns observed in the scale location plot are adjacent with the binary response variable. Variation in the magnitude of residuals is not a complete indication of model violation, as logistic regression is not presuming constant response variance. Lastly, the residuals versus leverage plot identifies observations with high leverage, though none appear to exceed the displayed cook's distance threshold of 0.5. Overall, the diagnostics highlight limations in the models ability to predict severe crashes, and does not provide substantial evidence of extroardinarily influential observations. 
 
 
 # Results Question 2
 
-Across all three datasets, that is the full observations from freq_df, explore, and holdout the addition of YEAR consistently produced the greatest reduction in AIC relative to the baseline time-block model. While weekend and season yeilded solid improvements in AIC, BIC consistently aligned with weekend due to its lower amount of possible coefficients which would correspond with lower model complexity. The holdout BIC made showed greater  approval of weekend over YEAR, indicating some variation in model preference across inclusion of these two variables. Overall, these findings supported the inclusion of time_block, weekend, and YEAR in our final regression, which yeiled an AIC of 35,406. Showing improvement upon all four initial candidate models fitted to the full dataset. The final Poisson regression as shown in Equation (4), fitted on 9,130 date and time-block observations produced suggestion of time of day as the strongest temporally based predictor of crash frequency. Relative to the evening, hourly crash rates were 65.3% lower during overnight, 40.8% lower in the morning, 25.3% in midday, and 25.8% lower at night. Holding the remaining predictors constant, weekday crash rates were 7.6% lower than weekend rates. Relative to 2021, crash rates increased by 9.5% in 2022 and 18.5% in 2024, while neither 2023 nor 2025 displayed statistically significant differences at the 5% level. Likelihood ratio tests also further supported the inclusion of all three predictors, with time_block producing the largest reduction in deviance. Assumptions were tested through the follwing diagnostic plots produced by plot(model_full). The residuals vs fitted plot shows discrete bands, which can be expected with the count based response variable. No hyper visible curvature is present. Though, large positive residuals and departures in the upper tails of the Q-Q plot indicate the failure to capture higher crash counts. The scale location plot shows variation in residual dispersion, coupled with a residual deviance to degrees of freedom ratio of 1.36, this suggests potential overdisperson. Overall, the reasonably low leverage across observations provided little evidence of highly influential observations pulling the direction of results. 
+Across all three datasets, that is the full observations from freq_df, explore, and holdout the addition of YEAR consistently produced the greatest reduction in AIC relative to the baseline time-block model (Table 2). While weekend and season yeilded solid improvements in AIC, BIC consistently aligned with weekend due to its lower amount of possible coefficients which would correspond with lower model complexity. The holdout BIC made showed greater  approval of weekend over YEAR, indicating some variation in model preference across inclusion of these two variables. Overall, these findings supported the inclusion of time_block, weekend, and YEAR in our final regression, which yeiled an AIC of 35,406. Showing improvement upon all four initial candidate models fitted to the full dataset. The final Poisson regression in Equation (4) fitted to `r format(nobs(model_full), big.mark = ",")` date and time-block observations produced suggestion of time of day as the strongest temporally based predictor of crash frequency. Relative to the evening, hourly crash rates were 65.3% lower during overnight, 40.8% lower in the morning, 25.3% in midday, and 25.8% lower at night (Table 3). Holding the remaining predictors constant, weekday crash rates were 7.6% lower than weekend rates. Relative to 2021, crash rates increased by 9.5% in 2022 and 18.5% in 2024, while neither 2023 nor 2025 displayed statistically significant differences at the 5% level. Likelihood ratio tests also further supported the inclusion of all three predictors, with time_block producing the largest reduction in deviance. Assumptions were tested through the follwing diagnostic plots in @fig-poisson-diagnostics. The residuals vs fitted plot shows discrete bands, which can be expected with the count based response variable. No hyper visible curvature is present. Though, large positive residuals and departures in the upper tails of the Q-Q plot indicate the failure to capture higher crash counts. The scale location plot shows variation in residual dispersion, coupled with a residual deviance to degrees of freedom ratio of 1.36, this suggests potential overdisperson. Lastly, the reasonably low leverage across observations provided little evidence of highly influential observations pulling the direction of results. 
 
 # Central reflection
 
@@ -153,6 +183,8 @@ AIC and BIC for four candidate Poisson models. Each addition is to the time-bloc
 | 2024 (vs. 2021) | 1.185 | 1.140–1.232 |
 | 2025 (vs. 2021) | 0.989 | 0.950–1.030 |
 
+: Hourly crash rate ratios and 95% confidence intervals for the final Poisson model. {#tbl-poisson-rate-ratios}
+
 
 # Figures {-}
 
@@ -196,9 +228,7 @@ Diagnostic plots for the final Poisson model of reported crash counts.
 \clearpage
 ```
 
-\`\`\`{=latex}
-\section*{References}
-\`\`\`
+# References {.unnumbered}
 
 Cheng, J., Schloerke, B., Karambelkar, B., Xie, Y., & Aden-Buie, G. (n.d.). *Add markers to leaflet*. Leaflet for R. <https://rstudio.github.io/leaflet/articles/markers.html>
 
@@ -219,11 +249,17 @@ user2760. (2012, April 2). *How to display all x labels in R barplot?* [Online f
 ```
 
 # AI use statement
-AI (Chatgpt/Codex) was used to assist with trouble-shooting of our repository, formatting of this here document, and creation/drafting of tests used for row-wise and filter verification if any.
+AI (Chatgpt/Codex) was used to assist with trouble-shooting of our repository, formatting of this here document, and creation/drafting of tests used for row-wise and filter verification if any in our original scripts.
 
 
 ::: {#refs}
 :::
 
 
+# Appendix: Session Information {-}
 
+```{r}
+#| echo: false
+
+sessionInfo()
+```
