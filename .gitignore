@@ -8,4 +8,7 @@
 /run_analysis.html
 /run_analysis_files/
 /.quarto/
-/Crash_Locations_Last_Five_Years.csv
+
+*_files/
+*.tex
+*.log
